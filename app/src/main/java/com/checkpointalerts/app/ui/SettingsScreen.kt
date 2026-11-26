@@ -52,8 +52,11 @@ fun SettingsScreen(
     onScopeChange: (AlertScope) -> Unit,
     onCountyChange: (String) -> Unit,
     onNotificationsEnabledChange: (Boolean) -> Unit,
+    onHourlyRemindersEnabledChange: (Boolean) -> Unit,
     onRequestNotificationPermission: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onOpenBatterySettings: () -> Unit,
+    onOpenBatteryOptimization: () -> Unit
 ) {
     var showCountyPicker by remember { mutableStateOf(false) }
 
@@ -199,6 +202,27 @@ fun SettingsScreen(
                             )
                         }
                         Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Hourly reminders on checkpoint days",
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    "Every hour, 7 AM–10 PM, on days with a checkpoint in your area",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = uiState.hourlyRemindersEnabled,
+                                onCheckedChange = onHourlyRemindersEnabledChange,
+                                enabled = uiState.notificationsEnabled
+                            )
+                        }
                         if (!uiState.notificationsEnabled) {
                             Text(
                                 "Alerts are turned off. The list still updates " +
@@ -228,6 +252,58 @@ fun SettingsScreen(
 
             item {
                 Text(
+                    "Keep alerts running",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(
+                            backgroundUsageStatusLine(uiState.batteryBackgroundRestricted),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            batteryOptimizationStatusLine(!uiState.batteryExempt),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "These are two separate settings, in two different " +
+                                "places. \"Allow background usage\" lives on the app's " +
+                                "page; \"Don't optimize\" lives in the battery " +
+                                "optimization list. Both need to be set right for " +
+                                "the daily check and warnings to keep running.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedButton(onClick = onOpenBatterySettings) {
+                            Text("Open battery settings")
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = onOpenBatteryOptimization) {
+                            Text("Open battery optimization")
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "\"Open battery settings\" goes to the app's page, " +
+                                "where \"Allow background usage\" lives. " +
+                                "\"Open battery optimization\" goes to the list " +
+                                "where you pick \"Don't optimize\" for this app.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            item {
+                Text(
                     "About this data",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -239,16 +315,7 @@ fun SettingsScreen(
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            "Checkpoint listings come straight from the " +
-                                "Tennessee Highway Patrol's official monthly " +
-                                "list on tn.gov — one source, so the same " +
-                                "checkpoint can't show up twice. Announcements " +
-                                "can change, and not every checkpoint may appear here.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "This app does not track your location.",
+                            "Checkpoint listings come straight from the Tennessee Highway Patrol's office.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -276,7 +343,9 @@ fun SettingsScreen(
                         if (uiState.refreshError) {
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "The last check failed — showing last saved checkpoints.",
+                                "The last check failed" +
+                                    (uiState.lastError?.let { " ($it)" } ?: "") +
+                                    " — showing last saved checkpoints.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -285,7 +354,7 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "Checkpoint Alerts v1.2 — Tennessee only for now",
+                    "Checkpoint Alerts v1.3.5 — Tennessee only for now",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp)

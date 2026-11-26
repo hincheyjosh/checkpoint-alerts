@@ -16,7 +16,9 @@ data class RepoState(
     val isRefreshing: Boolean,
     val lastUpdatedMillis: Long,
     /** True when the last refresh failed and the list is last-known data. */
-    val refreshError: Boolean
+    val refreshError: Boolean,
+    /** Why the last refresh failed (HTTP code, exception, parse), if it did. */
+    val lastError: String? = null
 )
 
 /** Owns fetching, caching, and scope filtering of checkpoints. */
@@ -77,11 +79,16 @@ class CheckpointRepository(
                 checkpoints = fresh,
                 isRefreshing = false,
                 lastUpdatedMillis = settings.lastUpdatedMillis,
-                refreshError = false
+                refreshError = false,
+                lastError = null
             )
             true
-        } catch (_: Exception) {
-            _state.value = _state.value.copy(isRefreshing = false, refreshError = true)
+        } catch (e: Throwable) {
+            _state.value = _state.value.copy(
+                isRefreshing = false,
+                refreshError = true,
+                lastError = (e.message ?: e.javaClass.simpleName).take(140)
+            )
             false
         }
     }
@@ -104,7 +111,6 @@ class CheckpointRepository(
                     city = o.optString("city", ""),
                     location = o.getString("location"),
                     date = date,
-                    timeText = o.optString("time", "Time not listed"),
                     type = CheckpointType.valueOf(o.getString("type")),
                     sourceUrl = o.optString("source", "")
                 )
@@ -127,7 +133,6 @@ class CheckpointRepository(
                         put("city", c.city)
                         put("location", c.location)
                         put("date", c.date.toString())
-                        put("time", c.timeText)
                         put("type", c.type.name)
                         put("source", c.sourceUrl)
                     }

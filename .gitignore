@@ -8,3 +8,7 @@
 .externalNativeBuild
 .cxx
 */build/
+# Release signing lives outside the repo — never commit these.
+keystore.properties
+*.keystore
+*.jks

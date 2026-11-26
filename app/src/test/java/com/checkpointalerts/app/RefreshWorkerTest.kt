@@ -22,7 +22,6 @@ class RefreshWorkerTest {
             city = "",
             location = "Some Road",
             date = date,
-            timeText = "Time not listed",
             type = CheckpointType.SOBRIETY,
             sourceUrl = ""
         )

@@ -3,6 +3,7 @@ package com.checkpointalerts.app
 import com.checkpointalerts.app.data.CheckpointType
 import com.checkpointalerts.app.data.TennesseeSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -86,10 +87,13 @@ class TennesseeSourceTest {
 
     @Test
     fun parsesRealNovemberPdfText() {
-        // NOTE: no bytes-level test here — pdfbox-android needs Android
-        // classes, so it cannot run on the JVM. The text test below covers
-        // the parsing logic against the real file's extracted text, and the
-        // thin parsePdfBytes wrapper is verified on the phone itself.
+        // NOTE: no bytes-level test against the real PDF here —
+        // pdfbox-android needs Android classes, so it cannot run on the
+        // JVM. The text test below covers the parsing logic against the
+        // real file's extracted text. The parsePdfBytes wrapper needs
+        // PDFBoxResourceLoader.init(context) on Android (called in
+        // CheckpointApp.onCreate); without it, extraction fails and
+        // parsePdfBytes returns null — the v1.3/1.3.1 empty-list bug.
         val text = requireNotNull(javaClass.classLoader)
             .getResourceAsStream("thp-november-2026.txt")!!
             .readBytes().decodeToString()
@@ -132,5 +136,16 @@ class TennesseeSourceTest {
             "Nothing here yet.", "https://example.test/thp.pdf"
         )
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun parsePdfBytesReturnsNullWhenPdfCannotBeRead() {
+        // Bytes that are not a PDF at all: extraction throws, and the
+        // caller must see null ("couldn't read the PDF"), not an empty
+        // list ("downloaded but no checkpoints parsed").
+        val result = TennesseeSource().parsePdfBytes(
+            "not a pdf".toByteArray(), "https://example.test/thp.pdf"
+        )
+        assertNull(result)
     }
 }

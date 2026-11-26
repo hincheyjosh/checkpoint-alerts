@@ -11,8 +11,6 @@ data class Checkpoint(
     val city: String,
     val location: String,
     val date: LocalDate,
-    /** e.g. "8 pm", or "Time not listed" when the announcement gives none. */
-    val timeText: String,
     val type: CheckpointType,
     val sourceUrl: String
 ) {

@@ -42,11 +42,24 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, value).apply()
 
+    /** Hourly reminders on checkpoint days: one digest notification an
+     *  hour, 7 AM–10 PM, on days with a checkpoint in the user's area.
+     *  On by default — the user asked for this behavior. Only ever
+     *  notifies when the master [notificationsEnabled] switch is on too. */
+    var hourlyRemindersEnabled: Boolean
+        get() = prefs.getBoolean(KEY_HOURLY_REMINDERS_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_HOURLY_REMINDERS_ENABLED, value).apply()
+
     /** True once the app has asked for notification permission at least once,
      *  so first launch prompts but later launches don't nag. */
     var notificationPromptShown: Boolean
         get() = prefs.getBoolean(KEY_NOTIF_PROMPTED, false)
         set(value) = prefs.edit().putBoolean(KEY_NOTIF_PROMPTED, value).apply()
+
+    /** True once the user has dismissed the Home battery-exemption prompt. */
+    var batteryPromptDismissed: Boolean
+        get() = prefs.getBoolean(KEY_BATTERY_PROMPT_DISMISSED, false)
+        set(value) = prefs.edit().putBoolean(KEY_BATTERY_PROMPT_DISMISSED, value).apply()
 
     /** Checkpoint ids already notified about, for the given epoch day.
      *  Each checkpoint alerts once per day at most. */
@@ -77,6 +90,8 @@ class SettingsStore(context: Context) {
         private const val KEY_LAST_UPDATED = "last_updated_ms"
         private const val KEY_NOTIF_PROMPTED = "notif_prompt_shown"
         private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
+        private const val KEY_HOURLY_REMINDERS_ENABLED = "hourly_reminders_enabled"
+        private const val KEY_BATTERY_PROMPT_DISMISSED = "battery_prompt_dismissed"
         private const val KEY_NOTIFY_DAY = "notify_epoch_day"
         private const val KEY_NOTIFIED = "notified_ids"
     }

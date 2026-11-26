@@ -31,7 +31,8 @@ import java.util.Locale
  * announced early for next month already show up. A next-month file that
  * does not exist yet is normal and is skipped, not an error.
  *
- * The PDF has no times — only dates — so timeText is "Time not listed".
+ * The PDF lists dates only — THP doesn't release times — so checkpoints
+ * carry no time at all, and the app shows none.
  * Seat-belt enforcement rows are out of scope and are dropped; sobriety
  * and driver-license rows are kept. It only ever returns what the list
  * shows — never invented data. If every fetch fails, fetch() throws and
@@ -46,21 +47,48 @@ class TennesseeSource : CheckpointSource {
     private val baseUrl =
         "https://www.tn.gov/content/dam/tn/safety/documents/thp-checkpoints"
 
+    // tn.gov's edge blocks bare automated fetches (HTTP 403 / dropped
+    // connections). v1.1/v1.2 stayed empty on the phone because every
+    // download failed — the app had never once loaded the list. So the
+    // request sends what a current Chrome on Android sends, and retries
+    // once on a transient failure.
     private val userAgent =
         "Mozilla/5.0 (Linux; Android 14; moto g) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+            "(KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36"
+
+    /** Last download failure, for the error fetch() throws. */
+    private var lastDownloadFailure: String? = null
 
     override suspend fun fetch(): List<Checkpoint> = withContext(Dispatchers.IO) {
         val found = mutableListOf<Checkpoint>()
         var anyOk = false
+        var lastFailure: String? = null
         for (month in listOf(YearMonth.now(), YearMonth.now().plusMonths(1))) {
-            val pdf = downloadPdf(month) ?: continue
+            val pdf = downloadPdf(month)
+            if (pdf == null) {
+                lastFailure = lastDownloadFailure
+                continue
+            }
             val parsed = parsePdfBytes(pdf.bytes, pdf.url)
-            if (parsed.isNotEmpty()) anyOk = true
+            if (parsed == null) {
+                // The bytes downloaded but the PDF could not be read
+                // (e.g. text extraction failed) — a different failure
+                // from a readable PDF with no matching rows.
+                lastFailure = "couldn't read the PDF"
+                continue
+            }
+            if (parsed.isEmpty()) {
+                lastFailure = "downloaded but no checkpoints parsed"
+                continue
+            }
+            anyOk = true
             found += parsed
         }
         if (!anyOk && found.isEmpty()) {
-            throw IOException("Could not load the THP checkpoint list")
+            throw IOException(
+                "Could not load the THP checkpoint list" +
+                    (lastFailure?.let { " ($it)" } ?: "")
+            )
         }
         found.distinctBy { it.id }
             .sortedWith(compareBy({ it.date }, { it.county }, { it.location }))
@@ -75,20 +103,54 @@ class TennesseeSource : CheckpointSource {
             "$baseUrl/archived-${month.year}/$monthName.pdf"
         )
         for (url in urls) {
+            val bytes = downloadUrl(url) ?: continue
+            return PdfDownload(bytes, url)
+        }
+        return null
+    }
+
+    /**
+     * Download one URL, sending the headers a current Chrome on Android
+     * sends. Retries once on a transient failure (dropped connection,
+     * 5xx, 403); a 404 is final — the file simply isn't published yet.
+     * Returns the bytes, or null. Exposed for unit tests.
+     */
+    internal fun downloadUrl(url: String): ByteArray? {
+        var lastError: String? = null
+        for (attempt in 0..1) {
             try {
                 val conn = URL(url).openConnection() as HttpURLConnection
+                conn.instanceFollowRedirects = true
                 conn.setRequestProperty("User-Agent", userAgent)
+                conn.setRequestProperty(
+                    "Accept",
+                    "text/html,application/xhtml+xml,application/xml;q=0.9," +
+                        "image/avif,image/webp,image/apng,*/*;q=0.8," +
+                        "application/signed-exchange;v=b3;q=0.7"
+                )
+                conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
+                conn.setRequestProperty("Accept-Encoding", "identity")
+                // Sec-Fetch-* / Upgrade-Insecure-Requests are forbidden
+                // headers — HttpURLConnection refuses to send them — so
+                // the User-Agent + Accept headers carry the signal.
                 conn.connectTimeout = 25_000
                 conn.readTimeout = 25_000
-                if (conn.responseCode != HttpURLConnection.HTTP_OK) continue
-                val bytes = conn.inputStream.readBytes()
-                if (bytes.size > 1000 && isPdf(bytes)) {
-                    return PdfDownload(bytes, url)
+                val code = conn.responseCode
+                if (code == HttpURLConnection.HTTP_OK) {
+                    val bytes = conn.inputStream.readBytes()
+                    if (bytes.size > 1000 && isPdf(bytes)) return bytes
+                    lastDownloadFailure = "not a PDF"
+                    return null
                 }
-            } catch (_: Exception) {
-                // A missing next-month file is normal; try the next URL.
+                lastError = "HTTP $code"
+                // 404 means the file isn't published yet — no point retrying.
+                if (code == HttpURLConnection.HTTP_NOT_FOUND) break
+            } catch (e: Exception) {
+                lastError = e.javaClass.simpleName
             }
+            if (attempt == 0) Thread.sleep(2000)
         }
+        lastDownloadFailure = lastError
         return null
     }
 
@@ -100,18 +162,25 @@ class TennesseeSource : CheckpointSource {
             bytes[3] == 'F'.code.toByte()
     }
 
-    /** Parse a downloaded THP PDF. Exposed for unit tests. */
+    /**
+     * Parse a downloaded THP PDF. Returns null when the PDF itself could
+     * not be read (PDDocument.load / text extraction threw — on Android
+     * this happens when PDFBoxResourceLoader.init(context) was never
+     * called, see CheckpointApp), and an empty list when the text
+     * extracted fine but yielded no checkpoint rows. Exposed for unit
+     * tests.
+     */
     fun parsePdfBytes(
         bytes: ByteArray,
         sourceUrl: String,
         today: LocalDate = LocalDate.now()
-    ): List<Checkpoint> {
+    ): List<Checkpoint>? {
         val text = try {
             PDDocument.load(ByteArrayInputStream(bytes)).use { doc ->
                 PDFTextStripper().apply { sortByPosition = true }.getText(doc)
             }
-        } catch (_: Exception) {
-            return emptyList()
+        } catch (_: Throwable) {
+            return null
         }
         return parsePdfText(text, sourceUrl, today)
     }
@@ -212,7 +281,6 @@ class TennesseeSource : CheckpointSource {
             city = "",
             location = location,
             date = date,
-            timeText = "Time not listed",
             type = type,
             sourceUrl = sourceUrl
         )

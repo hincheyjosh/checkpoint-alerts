@@ -30,6 +30,15 @@ class RefreshWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        return try {
+            doWorkInner()
+        } catch (_: Throwable) {
+            // A worker failure must never take the app process down.
+            Result.failure()
+        }
+    }
+
+    private suspend fun doWorkInner(): Result {
         val context = applicationContext
         val settings = SettingsStore(context)
         val repo = CheckpointRepository(context, settings)

@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
@@ -35,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -78,6 +78,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onSelect: (Checkpoint) -> Unit,
     onToggleShowAll: () -> Unit,
+    onDismissBatteryPrompt: () -> Unit,
     onRequestNotificationPermission: () -> Unit
 ) {
     val today = uiState.checkpoints.filter { it.isToday }
@@ -132,6 +133,53 @@ fun HomeScreen(
                             Spacer(Modifier.width(8.dp))
                             Button(onClick = onRequestNotificationPermission) {
                                 Text("Turn on")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Shown whenever either battery setting is holding the app
+            // back — background usage off, or battery optimization on.
+            // The dismissal is not permanent: the ViewModel clears it
+            // whenever a restriction is detected on launch/resume, so
+            // the card comes back until the setting is fixed.
+            val batteryWarning = batteryWarningText(
+                uiState.batteryBackgroundRestricted,
+                !uiState.batteryExempt
+            )
+            if (batteryWarning != null && !uiState.batteryPromptDismissed) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Keep your alerts running",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    batteryWarning,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Column(horizontalAlignment = Alignment.End) {
+                                Button(onClick = onOpenSettings) {
+                                    Text("Settings")
+                                }
+                                TextButton(onClick = onDismissBatteryPrompt) {
+                                    Text("Dismiss")
+                                }
                             }
                         }
                     }
@@ -256,7 +304,9 @@ fun HomeScreen(
                     if (uiState.refreshError) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Couldn't refresh — showing last saved checkpoints. " +
+                            "Couldn't refresh" +
+                                (uiState.lastError?.let { " ($it)" } ?: "") +
+                                " — showing last saved checkpoints. " +
                                 "Tap refresh to try again.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
@@ -371,7 +421,7 @@ private fun CheckpointCard(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    dateLabel(checkpoint.date) + " · " + checkpoint.timeText,
+                    dateLabel(checkpoint.date),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -445,12 +495,6 @@ fun DetailScreen(checkpoint: Checkpoint, onBack: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Text(checkpoint.location, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.AccessTime, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Time: ${checkpoint.timeText}", style = MaterialTheme.typography.bodyLarge)
-            }
-            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.LocationOn, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
