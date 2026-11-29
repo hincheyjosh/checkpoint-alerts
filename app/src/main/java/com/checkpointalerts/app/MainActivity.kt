@@ -15,8 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -166,15 +165,72 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun CheckpointAlertsTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
-    val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && dark ->
-            dynamicDarkColorScheme(context)
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            dynamicLightColorScheme(context)
-        dark -> darkColorScheme()
-        else -> lightColorScheme()
+    // Joshua's color scheme, Nov 29, 2026: black backgrounds, dark gray
+    // boxes, white text, Facebook blue (#1877F2) highlights. Light mode
+    // is the same layout flipped: white background, light gray boxes,
+    // black text, same blue. No dynamic / wallpaper colors, so the app
+    // looks the same on every phone. Follows the system light/dark setting.
+    val facebookBlue = Color(0xFF1877F2)
+    val colors = if (isSystemInDarkTheme()) {
+        darkColorScheme(
+            primary = facebookBlue,
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFF123A66),
+            onPrimaryContainer = Color.White,
+            secondary = facebookBlue,
+            onSecondary = Color.White,
+            secondaryContainer = Color(0xFF242526),
+            onSecondaryContainer = Color.White,
+            tertiary = facebookBlue,
+            onTertiary = Color.White,
+            tertiaryContainer = Color(0xFF242526),
+            onTertiaryContainer = Color.White,
+            background = Color.Black,
+            onBackground = Color.White,
+            surface = Color.Black,
+            onSurface = Color.White,
+            surfaceVariant = Color(0xFF242526),
+            onSurfaceVariant = Color(0xFFB0B3B8),
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF242526),
+            surfaceContainer = Color(0xFF242526),
+            surfaceContainerHigh = Color(0xFF2E2F30),
+            surfaceContainerHighest = Color(0xFF353637),
+            error = Color(0xFFFF8A80),
+            onError = Color.Black,
+            errorContainer = Color(0xFF5C1A1A),
+            onErrorContainer = Color(0xFFFFB4AB)
+        )
+    } else {
+        lightColorScheme(
+            primary = facebookBlue,
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFDCE9FF),
+            onPrimaryContainer = Color(0xFF0B4DA2),
+            secondary = facebookBlue,
+            onSecondary = Color.White,
+            secondaryContainer = Color(0xFFF0F2F5),
+            onSecondaryContainer = Color(0xFF050505),
+            tertiary = facebookBlue,
+            onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFF0F2F5),
+            onTertiaryContainer = Color(0xFF050505),
+            background = Color.White,
+            onBackground = Color(0xFF050505),
+            surface = Color.White,
+            onSurface = Color(0xFF050505),
+            surfaceVariant = Color(0xFFF0F2F5),
+            onSurfaceVariant = Color(0xFF65676B),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color(0xFFF0F2F5),
+            surfaceContainer = Color(0xFFF0F2F5),
+            surfaceContainerHigh = Color(0xFFE4E6EB),
+            surfaceContainerHighest = Color(0xFFDADDE1),
+            error = Color(0xFFB3261E),
+            onError = Color.White,
+            errorContainer = Color(0xFFFDECEA),
+            onErrorContainer = Color(0xFF601410)
+        )
     }
     MaterialTheme(colorScheme = colors, content = content)
 }

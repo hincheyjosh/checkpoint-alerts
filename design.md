@@ -50,3 +50,10 @@ Modern Android app that checks for law enforcement checkpoints (sobriety + licen
 - Test APK built Nov 20 (gradle assembleDebug, BUILD SUCCESSFUL in ~3 min): ~/workspace/android-test-app/app/build/outputs/apk/debug/app-debug.apk. Full notes: ~/workspace/android-setup.md.
 - v1.3 toolchain: SDK 36 (platforms;android-36 rev 2, build-tools 36.0.0), AGP 8.10.1, Gradle 8.11.1 at /home/hatch/gradle/gradle-8.11.1. Upload keystore (RSA 2048, alias `upload`, 10,000-day validity) at ~/workspace/checkpoint-app-release/checkpoint-alerts-upload.keystore; password file + keystore.properties alongside it (chmod 600, gitignored, never in the repo). After the Nov 20 service restart the Gradle cache was wiped and the egress CA had rotated — fix was deleting the stale `egress-bundle-*` aliases from the JDK cacerts and re-running ~/android-proxy/import-ca.sh (121 certs re-imported), then a ~10 min cold build.
 - Still missing: no emulator images (test on physical phone + adb), no release keystore (debug signing only), Kotlin plugin to be added by the app build. Gradle heap capped at 1536 MB, daemon off.
+
+## v1.3.6 (Nov 29, 2026) — color scheme, versionCode 10
+- Joshua's scheme, both modes: Facebook blue #1877F2 highlights.
+- Dark mode: black background (#000000), dark gray #242526 cards/boxes, white text, secondary text #B0B3B8.
+- Light mode: white background, light gray #F0F2F5 cards/boxes, black text (#050505), secondary text #65676B.
+- Android: `CheckpointAlertsTheme` in MainActivity.kt now uses fixed custom Material 3 light/dark schemes, no dynamic/wallpaper colors, follows the system light/dark setting. Theme XML uses the valid platform Light parent in values/ (white window background) and the dark platform parent in values-night/ (black window background); Theme.Material.DayNight is AppCompat-only and AAPT rejects it.
+- iOS: new `Views/AppColors.swift` with the same dynamic colors (#1877F2, black/white background, #242526/#F0F2F5 cards), app tint set to Facebook blue, lists use the app background, rows use the card background. Version 1.1 (build 2).

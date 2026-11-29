@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- DayNight is AppCompat-only and is not a valid platform style
+         (AAPT: Theme.Material.DayNight.NoActionBar not found), so use
+         the valid platform Light parent here; values-night/ uses the
+         dark platform parent. The actual colors live in
+         CheckpointAlertsTheme in MainActivity.kt:
+         dark = black background, #242526 cards, white text, #1877F2 blue;
+         light = white background, #F0F2F5 cards, black text, same blue. -->
     <style name="Theme.CheckpointAlerts" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
     </style>

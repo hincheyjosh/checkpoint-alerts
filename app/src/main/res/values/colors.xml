@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launcher_background">#14304D</color>
+    <!-- Joshua's scheme, Nov 29, 2026: Facebook blue highlights -->
+    <color name="facebook_blue">#1877F2</color>
+    <color name="card_dark_gray">#242526</color>
+    <color name="card_light_gray">#F0F2F5</color>
 </resources>
